@@ -1,0 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Bricolage+Grotesque:wght@500;700;800&display=swap');
+@import 'tailwindcss';
+:root{--ink:#141210;--orange:#F26A0F;--cream:#FFF4E8;--butter:#FFC94A;--font-display:'Fraunces',serif;--font-body:'Bricolage Grotesque',sans-serif;--color-bg-light:#FFF4E8;}
+html,body,#root{margin:0;height:100%;background:#141210;}
+body{font-family:var(--font-body);color:var(--ink);}
+.disp{font-family:var(--font-display);font-weight:900;letter-spacing:-0.03em;line-height:.9;}
+.grain::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");z-index:40;}

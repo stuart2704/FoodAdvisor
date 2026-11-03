@@ -1,0 +1,82 @@
+name: Weekly TikTok video
+
+on:
+  schedule:
+    # Both UTC candidates; the gate admits only 09:00 Europe/London.
+    - cron: "0 8,9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-tiktok-video
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    # Standard hosted runners for this existing public repo; never switch to
+    # a paid/private runner automatically if repository visibility changes.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check UK weekly slot
+        id: slot
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node --input-type=module <<'JS'
+          import { scheduledRunDue, weeklyEdition } from './scripts/weekly-tiktok/schedule.mjs';
+          import { appendFileSync } from 'node:fs';
+          appendFileSync(process.env.GITHUB_OUTPUT, `due=${process.env.EVENT_NAME === 'workflow_dispatch' || scheduledRunDue()}\nedition=${weeklyEdition()}\n`);
+          JS
+      - uses: actions/setup-node@v4
+        if: steps.slot.outputs.due == 'true'
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v4
+        if: steps.slot.outputs.due == 'true'
+        with:
+          version: "10.26.1"
+          run_install: false
+      - name: Install isolated render tools
+        if: steps.slot.outputs.due == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/tiktok-toolchain"
+          cp scripts/weekly-tiktok/runner-package.json "$RUNNER_TEMP/tiktok-toolchain/package.json"
+          pnpm --dir "$RUNNER_TEMP/tiktok-toolchain" install --ignore-workspace
+          pnpm --dir "$RUNNER_TEMP/tiktok-toolchain" exec playwright install --with-deps chromium
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg; }
+      - name: Prepare and verify this week's video
+        if: steps.slot.outputs.due == 'true'
+        env:
+          TIKTOK_TOOLCHAIN_DIR: ${{ runner.temp }}/tiktok-toolchain
+          TIKTOK_OUTPUT_DIR: ${{ runner.temp }}/weekly-tiktok
+          TIKTOK_EDITION: ${{ steps.slot.outputs.edition }}
+        run: |
+          node --test scripts/weekly-tiktok/schedule.test.mjs
+          node scripts/weekly-tiktok/render.mjs
+      - name: Downloadable video and caption
+        if: steps.slot.outputs.due == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: food-advisor-tiktok-${{ steps.slot.outputs.edition }}
+          path: |
+            ${{ runner.temp }}/weekly-tiktok/*.mp4
+            ${{ runner.temp }}/weekly-tiktok/caption.txt
+            ${{ runner.temp }}/weekly-tiktok/export.json
+          if-no-files-found: error
+          retention-days: 8
+      - name: Record manual upload instructions
+        if: steps.slot.outputs.due == 'true'
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'TEXT'
+          ## The Food Advisor — weekly TikTok
+          Download this run's video artifact below. It contains a verified 1080×1920 MP4 and caption.
+          Review the video, check any offer against current eligibility/availability, then upload manually to TikTok.
+          Choose TikTok's appropriate promotional-content and AI-content disclosures.
+          Prepared copy editions rotate; this job does not generate fresh AI footage or publish to TikTok.
+          Downloads are retained for eight days. A failed run is not a completed video.
+          TEXT

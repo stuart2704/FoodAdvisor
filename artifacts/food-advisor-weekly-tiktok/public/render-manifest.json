@@ -1,0 +1,27 @@
+{
+  "durationSeconds": 20,
+  "aspectRatio": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "audioPath": "audio/bg_music.mp3",
+  "query": {
+    "edition": "YYYY-MM-DD (Monday)",
+    "render": "1"
+  },
+  "editions": {
+    "selection": "index = floor((editionDate - 2026-11-02) / 7 days) mod 4",
+    "ids": [
+      "A-hungry",
+      "B-weekend",
+      "C-craving",
+      "D-midweek"
+    ],
+    "anchorMonday": "2026-11-02",
+    "pilotApplicationsClose": "2026-12-01T13:57:00Z",
+    "afterPilot": "Offer scene shows evergreen Food Advisor Pro at £99 a month; no pilot wording",
+    "pilotRule": "Pilot wording only if editionDate 00:00 UTC + 7 days <= pilot close AND render time < pilot close; otherwise evergreen Food Advisor Pro £99. 2026-11-23 is the last eligible edition; 2026-11-30 onwards is evergreen.",
+    "tests": "node --test src/components/video/edition.test.mjs"
+  },
+  "readyMarker": "body[data-render-ready=\"1\"] after images, fonts and audio preload; film and recording hook mount only then",
+  "errorMarker": "body[data-render-error] = \"preload-timeout\" | \"preload-failed\" (20 s limit); film never mounts and recording never starts"
+}
